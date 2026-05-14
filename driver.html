@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RideFlow | Driver</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0d9488 0%, #0f172a 100%);
+            min-height: 100vh;
+        }
+        .glass { background: rgba(255,255,255,0.1); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.18); }
+        .glass-dark { background: rgba(15,23,42,0.45); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1); }
+        .glass-input { background: rgba(255,255,255,0.92); border: 1px solid transparent; transition: all 0.25s ease; }
+        .glass-input:focus { border-color: #0d9488; box-shadow: 0 0 0 4px rgba(13,148,136,0.15); outline: none; }
+        .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+        .modal-backdrop { background: rgba(0,0,0,0.55); backdrop-filter: blur(4px); }
+        .scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.25); border-radius: 4px; }
+
+        /* Toggle */
+        .toggle { position: relative; display: inline-block; width: 52px; height: 28px; }
+        .toggle input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; inset: 0; background: rgba(100,116,139,0.4); border-radius: 999px; transition: 0.3s; }
+        .slider:before { position: absolute; content: ""; height: 22px; width: 22px; left: 3px; top: 3px; background: white; border-radius: 50%; transition: 0.3s; }
+        .toggle input:checked + .slider { background: #10b981; }
+        .toggle input:checked + .slider:before { transform: translateX(24px); }
+    </style>
+</head>
+<body class="text-slate-100">
+
+<!-- TOP BAR -->
+<header class="glass-dark sticky top-0 z-30 border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-teal-500/30 flex items-center justify-center">
+                <i class="fa-solid fa-id-card text-teal-200 text-lg"></i>
+            </div>
+            <div>
+                <h1 class="text-lg font-bold tracking-tight">RideFlow</h1>
+                <p class="text-xs text-teal-200">Driver Dashboard</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-3">
+            <div class="flex items-center gap-2 pill bg-white/10 text-slate-200">
+                <span id="availLabel">Offline</span>
+                <label class="toggle">
+                    <input type="checkbox" id="availToggle" onchange="toggleAvailability()">
+                    <span class="slider"></span>
+                </label>
+            </div>
+            <span id="userGreeting" class="text-sm text-slate-300 hidden md:inline">Welcome</span>
+            <button onclick="logout()" class="bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 text-sm px-3 py-2 rounded-lg flex items-center gap-2">
+                <i class="fa-solid fa-right-from-bracket"></i>
+                <span class="hidden sm:inline">Logout</span>
+            </button>
+        </div>
+    </div>
+</header>
+
+<main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- STATS ROW -->
+    <section class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="glass rounded-2xl p-4">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-xs text-slate-300 uppercase tracking-wider">Earnings</span>
+                <i class="fa-solid fa-sack-dollar text-emerald-300"></i>
+            </div>
+            <p class="text-2xl font-bold">Rs. <span id="totalEarnings">0</span></p>
+        </div>
+        <div class="glass rounded-2xl p-4">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-xs text-slate-300 uppercase tracking-wider">Trips</span>
+                <i class="fa-solid fa-route text-blue-300"></i>
+            </div>
+            <p class="text-2xl font-bold"><span id="completedTrips">0</span></p>
+        </div>
+        <div class="glass rounded-2xl p-4">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-xs text-slate-300 uppercase tracking-wider">Rating</span>
+                <i class="fa-solid fa-star text-amber-300"></i>
+            </div>
+            <p class="text-2xl font-bold"><span id="driverRating">0.00</span> <span class="text-sm text-slate-400">/ 5</span></p>
+        </div>
+        <div class="glass rounded-2xl p-4">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-xs text-slate-300 uppercase tracking-wider">Verification</span>
+                <i class="fa-solid fa-shield-halved text-purple-300"></i>
+            </div>
+            <p class="text-base font-bold mt-1"><span id="verifStatus" class="pill">—</span></p>
+        </div>
+    </section>
+
+    <!-- ACTIVE TRIP -->
+    <section id="activeTripSection" class="hidden">
+        <div class="glass rounded-2xl p-6 relative overflow-hidden">
+            <div class="absolute -top-16 -right-16 w-48 h-48 bg-emerald-400 rounded-full mix-blend-multiply filter blur-3xl opacity-30"></div>
+            <div class="relative z-10">
+                <div class="flex items-center justify-between flex-wrap gap-3 mb-4">
+                    <div>
+                        <span class="pill bg-emerald-400/20 text-emerald-200" id="tripStatusPill">Active</span>
+                        <span class="text-xs text-slate-300 ml-2" id="tripIdLabel"></span>
+                    </div>
+                    <div class="text-sm text-right">
+                        <p class="text-xs text-slate-300">Rider</p>
+                        <p class="font-semibold" id="tripRider"></p>
+                        <p class="text-xs text-slate-300" id="tripRiderPhone"></p>
+                    </div>
+                </div>
+                <div class="grid sm:grid-cols-2 gap-4">
+                    <div class="bg-white/5 rounded-xl p-4">
+                        <p class="text-xs text-slate-300 mb-1"><i class="fa-solid fa-circle-dot text-teal-300"></i> Pickup</p>
+                        <p class="font-semibold" id="tripPickup">—</p>
+                    </div>
+                    <div class="bg-white/5 rounded-xl p-4">
+                        <p class="text-xs text-slate-300 mb-1"><i class="fa-solid fa-location-dot text-rose-300"></i> Dropoff</p>
+                        <p class="font-semibold" id="tripDropoff">—</p>
+                    </div>
+                </div>
+                <p class="text-sm mt-3 text-slate-300">Estimated fare: <strong>Rs. <span id="tripFare">0</span></strong></p>
+
+                <!-- Status workflow -->
+                <div class="flex flex-wrap gap-2 mt-5" id="tripActions"></div>
+
+                <!-- Calculate fare panel -->
+                <div id="fareCalcPanel" class="hidden mt-5 bg-white/5 rounded-xl p-4">
+                    <p class="text-sm font-semibold mb-3"><i class="fa-solid fa-calculator"></i> Set Final Fare</p>
+                    <div class="grid sm:grid-cols-4 gap-3">
+                        <div>
+                            <label class="text-xs text-slate-300">Distance (km)</label>
+                            <input id="distKm" type="number" step="0.1" min="0" placeholder="12.5" class="glass-input w-full px-3 py-2 rounded-lg text-slate-800 text-sm" />
+                        </div>
+                        <div>
+                            <label class="text-xs text-slate-300">Duration (min)</label>
+                            <input id="durMin" type="number" min="0" placeholder="25" class="glass-input w-full px-3 py-2 rounded-lg text-slate-800 text-sm" />
+                        </div>
+                        <div class="flex items-end">
+                            <label class="flex items-center gap-2 text-sm">
+                                <input id="isPeak" type="checkbox" class="w-4 h-4 rounded">
+                                Peak hour (×1.5)
+                            </label>
+                        </div>
+                        <div class="flex items-end">
+                            <button onclick="calcFare()" class="w-full bg-teal-600 hover:bg-teal-500 text-white font-semibold py-2 rounded-lg text-sm">Calculate</button>
+                        </div>
+                    </div>
+                    <p id="fareCalcMsg" class="text-xs mt-2"></p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        <!-- AVAILABLE RIDES -->
+        <section class="lg:col-span-2 glass rounded-2xl p-6">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-amber-500/30 flex items-center justify-center"><i class="fa-solid fa-bell text-amber-200"></i></div>
+                    <div>
+                        <h2 class="text-lg font-bold">Available Rides</h2>
+                        <p class="text-xs text-slate-300">Pick up a passenger near you</p>
+                    </div>
+                </div>
+                <button onclick="loadAvailable()" class="text-sm text-teal-200 hover:text-teal-100"><i class="fa-solid fa-rotate-right"></i> Refresh</button>
+            </div>
+            <div id="availableList" class="space-y-3">
+                <div class="text-center py-8 text-slate-300"><i class="fa-solid fa-spinner fa-spin"></i> Loading…</div>
+            </div>
+        </section>
+
+        <!-- VEHICLE -->
+        <section class="glass rounded-2xl p-6">
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-10 h-10 rounded-xl bg-blue-500/30 flex items-center justify-center"><i class="fa-solid fa-car-side text-blue-200"></i></div>
+                <div>
+                    <h2 class="text-lg font-bold">My Vehicle</h2>
+                    <p class="text-xs text-slate-300">Registered with RideFlow</p>
+                </div>
+            </div>
+            <div class="space-y-2 text-sm">
+                <div class="flex justify-between"><span class="text-slate-300">Model</span><span class="font-semibold" id="vehModel">—</span></div>
+                <div class="flex justify-between"><span class="text-slate-300">Plate</span><span class="font-semibold" id="vehPlate">—</span></div>
+                <div class="flex justify-between"><span class="text-slate-300">Type</span><span class="font-semibold" id="vehType">—</span></div>
+                <div class="flex justify-between"><span class="text-slate-300">Color</span><span class="font-semibold" id="vehColor">—</span></div>
+                <div class="flex justify-between"><span class="text-slate-300">Year</span><span class="font-semibold" id="vehYear">—</span></div>
+                <div class="flex justify-between items-center"><span class="text-slate-300">Verified</span><span id="vehVerified" class="pill">—</span></div>
+            </div>
+            <hr class="my-4 border-white/10" />
+            <p class="text-xs text-slate-300 mb-2">License Number</p>
+            <p class="text-sm font-mono" id="licNum">—</p>
+        </section>
+    </div>
+
+    <!-- TRIP HISTORY -->
+    <section class="glass rounded-2xl p-6">
+        <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-indigo-500/30 flex items-center justify-center"><i class="fa-solid fa-clock-rotate-left text-indigo-200"></i></div>
+                <div>
+                    <h2 class="text-lg font-bold">Trip History</h2>
+                    <p class="text-xs text-slate-300">Your completed and past trips</p>
+                </div>
+            </div>
+        </div>
+        <div class="overflow-x-auto scrollbar">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="text-left text-xs text-slate-300 uppercase tracking-wider border-b border-white/10">
+                        <th class="py-3 px-2">When</th>
+                        <th class="py-3 px-2">Rider</th>
+                        <th class="py-3 px-2">Route</th>
+                        <th class="py-3 px-2">Fare</th>
+                        <th class="py-3 px-2">Status</th>
+                        <th class="py-3 px-2">Payment</th>
+                    </tr>
+                </thead>
+                <tbody id="historyTable">
+                    <tr><td colspan="6" class="py-8 text-center text-slate-300"><i class="fa-solid fa-spinner fa-spin"></i> Loading…</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+<!-- RATE MODAL -->
+<div id="rateModal" class="hidden fixed inset-0 modal-backdrop z-40 flex items-center justify-center p-4">
+    <div class="glass-dark rounded-2xl w-full max-w-md p-6 border border-white/10">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-bold">Rate your rider</h3>
+            <button onclick="closeRate()" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <p class="text-sm text-slate-300 mb-3">How was rider <strong id="rateRiderName"></strong>?</p>
+        <div id="starsBox" class="flex gap-1 text-3xl text-amber-300 mb-4 cursor-pointer">
+            <i class="fa-regular fa-star" data-v="1"></i>
+            <i class="fa-regular fa-star" data-v="2"></i>
+            <i class="fa-regular fa-star" data-v="3"></i>
+            <i class="fa-regular fa-star" data-v="4"></i>
+            <i class="fa-regular fa-star" data-v="5"></i>
+        </div>
+        <textarea id="rateComment" placeholder="Optional comment..." class="glass-input w-full px-3 py-3 rounded-xl text-slate-800 text-sm mb-4 h-24 resize-none"></textarea>
+        <button onclick="submitRate()" class="w-full bg-teal-600 hover:bg-teal-500 text-white font-semibold py-3 rounded-xl flex justify-center items-center gap-2">
+            <i class="fa-solid fa-paper-plane"></i> Submit Rating
+        </button>
+    </div>
+</div>
+
+<script src="script.js"></script>
+<script>
+const userId = localStorage.getItem('rideflow_user_id');
+let activeTrip = null;
+let profile = null;
+let rateState = { ride_id: null, rated_to: null, score: 0 };
+
+document.addEventListener('DOMContentLoaded', () => {
+    if (localStorage.getItem('rideflow_role') !== 'Driver') {
+        window.location.href = 'index.html';
+        return;
+    }
+    loadAll();
+    setInterval(loadAll, 15000);
+    bindModalDismiss(document.getElementById('rateModal'), closeRate);
+});
+
+async function loadAll() {
+    // Profile must load first because loadAvailable/loadActive read profile.availability
+    await loadProfile();
+    await Promise.all([loadActive(), loadAvailable(), loadHistory()]);
+}
+
+async function loadProfile() {
+    try {
+        const r = await fetch(`${API_BASE}/driver/${userId}/profile`);
+        profile = await r.json();
+        document.getElementById('totalEarnings').textContent = formatNumber(profile.total_earnings);
+        document.getElementById('completedTrips').textContent = profile.completed_trips || 0;
+        document.getElementById('driverRating').textContent = Number(profile.rating || 0).toFixed(2);
+
+        const verif = profile.verification_status || 'Pending';
+        const verifEl = document.getElementById('verifStatus');
+        verifEl.textContent = verif;
+        verifEl.className = 'pill ' + ({
+            'Verified': 'bg-emerald-500/20 text-emerald-200',
+            'Pending':  'bg-amber-400/20 text-amber-200',
+            'Rejected': 'bg-rose-500/20 text-rose-200'
+        }[verif] || 'bg-slate-400/20 text-slate-200');
+
+        // availability
+        document.getElementById('availLabel').textContent = profile.availability;
+        document.getElementById('availToggle').checked = profile.availability !== 'Offline';
+
+        // vehicle
+        document.getElementById('vehModel').textContent = profile.model || '—';
+        document.getElementById('vehPlate').textContent = profile.license_plate || '—';
+        document.getElementById('vehType').textContent = profile.vehicle_type || '—';
+        document.getElementById('vehColor').textContent = profile.color || '—';
+        document.getElementById('vehYear').textContent = profile.year || '—';
+        document.getElementById('licNum').textContent = profile.license_num || '—';
+        const vv = document.getElementById('vehVerified');
+        vv.textContent = profile.is_verified ? 'Verified' : 'Pending';
+        vv.className = 'pill ' + (profile.is_verified ? 'bg-emerald-500/20 text-emerald-200' : 'bg-amber-400/20 text-amber-200');
+    } catch (e) { console.error(e); }
+}
+
+async function toggleAvailability() {
+    const checked = document.getElementById('availToggle').checked;
+    const newStatus = checked ? 'Online' : 'Offline';
+    if (profile && profile.availability === 'On Trip') {
+        toast('Cannot change availability during an active trip.', 'warn');
+        document.getElementById('availToggle').checked = !checked;
+        return;
+    }
+    await fetch(`${API_BASE}/driver/${userId}/availability`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ availability: newStatus })
+    });
+    if (profile) profile.availability = newStatus;
+    document.getElementById('availLabel').textContent = newStatus;
+    toast(`You're now ${newStatus}.`, checked ? 'success' : 'info');
+    if (!checked) document.getElementById('availableList').innerHTML =
+        `<div class="text-center py-8 text-slate-300">Go online to see ride requests.</div>`;
+    else loadAvailable();
+}
+
+async function loadActive() {
+    try {
+        const r = await fetch(`${API_BASE}/driver/${userId}/active-ride`);
+        activeTrip = await r.json();
+        const sec = document.getElementById('activeTripSection');
+        if (!activeTrip) { sec.classList.add('hidden'); return; }
+        sec.classList.remove('hidden');
+        document.getElementById('tripIdLabel').textContent = `Trip #${activeTrip.ride_id}`;
+        document.getElementById('tripPickup').textContent = activeTrip.pickup_loc;
+        document.getElementById('tripDropoff').textContent = activeTrip.dropoff_loc;
+        document.getElementById('tripFare').textContent = formatNumber(activeTrip.fare);
+        document.getElementById('tripRider').textContent = activeTrip.rider_name;
+        document.getElementById('tripRiderPhone').textContent = activeTrip.rider_phone || '';
+
+        const pill = document.getElementById('tripStatusPill');
+        pill.textContent = activeTrip.status;
+        pill.className = 'pill ' + ({
+            'Accepted': 'bg-blue-400/20 text-blue-200',
+            'En Route': 'bg-purple-400/20 text-purple-200',
+            'In Progress': 'bg-emerald-400/20 text-emerald-200'
+        }[activeTrip.status] || 'bg-slate-400/20 text-slate-200');
+
+        // workflow buttons
+        const next = {
+            'Accepted': { label: 'Start: En Route to Pickup', icon: 'fa-route', status: 'En Route' },
+            'En Route': { label: 'Begin Trip', icon: 'fa-flag-checkered', status: 'In Progress' },
+            'In Progress': { label: 'Complete Trip', icon: 'fa-circle-check', status: 'Completed' }
+        }[activeTrip.status];
+
+        const actions = document.getElementById('tripActions');
+        actions.innerHTML = '';
+        if (next) {
+            actions.innerHTML += `
+                <button onclick="updateTripStatus('${next.status}')" class="bg-teal-600 hover:bg-teal-500 text-white text-sm px-4 py-2 rounded-lg flex items-center gap-2">
+                    <i class="fa-solid ${next.icon}"></i> ${next.label}
+                </button>`;
+        }
+        if (activeTrip.status === 'Accepted' || activeTrip.status === 'En Route') {
+            actions.innerHTML += `
+                <button onclick="updateTripStatus('Cancelled')" class="bg-rose-500/80 hover:bg-rose-500 text-white text-sm px-4 py-2 rounded-lg flex items-center gap-2">
+                    <i class="fa-solid fa-ban"></i> Cancel
+                </button>`;
+        }
+        // show fare panel only In Progress
+        document.getElementById('fareCalcPanel').classList.toggle('hidden', activeTrip.status !== 'In Progress');
+    } catch (e) { console.error(e); }
+}
+
+async function updateTripStatus(status) {
+    if (status === 'Cancelled') {
+        const yes = await confirmAction('Cancel this trip? This action cannot be undone.', { okLabel: 'Cancel trip' });
+        if (!yes) return;
+    }
+    await fetch(`${API_BASE}/rides/${activeTrip.ride_id}/status`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status })
+    });
+    toast(`Trip status: ${status}`, status === 'Cancelled' ? 'info' : 'success');
+    loadAll();
+}
+
+async function calcFare() {
+    const dist = document.getElementById('distKm').value;
+    const dur = document.getElementById('durMin').value;
+    const peak = document.getElementById('isPeak').checked;
+    const msg = document.getElementById('fareCalcMsg');
+    if (!dist || !dur) { msg.textContent = 'Enter distance & duration.'; msg.className = 'text-xs mt-2 text-rose-200'; return; }
+    const r = await fetch(`${API_BASE}/rides/${activeTrip.ride_id}/calculate-fare`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ distance: dist, duration_mins: dur, is_peak_hour: peak })
+    });
+    const d = await r.json();
+    msg.className = 'text-xs mt-2 text-emerald-200';
+    msg.innerHTML = `<i class="fa-solid fa-check"></i> Final fare: Rs. ${formatNumber(d.fare)}`;
+    toast(`Final fare set: Rs. ${formatNumber(d.fare)}`, 'success');
+    loadActive();
+}
+
+async function loadAvailable() {
+    if (profile && profile.availability === 'Offline') {
+        document.getElementById('availableList').innerHTML =
+            `<div class="text-center py-8 text-slate-300">Go online to see ride requests.</div>`;
+        return;
+    }
+    if (activeTrip) {
+        document.getElementById('availableList').innerHTML =
+            `<div class="text-center py-8 text-slate-300">Finish your active trip first.</div>`;
+        return;
+    }
+    try {
+        const r = await fetch(`${API_BASE}/driver/${userId}/available-rides`);
+        const list = await r.json();
+        if (!list.length) {
+            document.getElementById('availableList').innerHTML =
+                `<div class="text-center py-8 text-slate-300"><i class="fa-solid fa-binoculars text-2xl mb-2"></i><br/>No requests right now</div>`;
+            return;
+        }
+        document.getElementById('availableList').innerHTML = list.map(rd => `
+            <div class="bg-white/5 rounded-xl p-4 hover:bg-white/10 transition flex items-center justify-between flex-wrap gap-3">
+                <div>
+                    <p class="text-xs text-slate-300">${formatDate(rd.scheduled_time)} · Rider: <strong>${rd.rider_name}</strong></p>
+                    <div class="flex items-center gap-2 mt-1 text-sm"><i class="fa-solid fa-circle-dot text-teal-300 text-xs"></i> ${rd.pickup_loc}</div>
+                    <div class="flex items-center gap-2 text-sm text-slate-300"><i class="fa-solid fa-location-dot text-rose-300 text-xs"></i> ${rd.dropoff_loc}</div>
+                </div>
+                <div class="text-right">
+                    <p class="text-lg font-bold">Rs. ${formatNumber(rd.fare)}</p>
+                    <button onclick="acceptRide(${rd.ride_id})" class="mt-2 bg-emerald-500 hover:bg-emerald-400 text-white text-sm px-4 py-2 rounded-lg flex items-center gap-2">
+                        <i class="fa-solid fa-check"></i> Accept
+                    </button>
+                </div>
+            </div>`).join('');
+    } catch (e) { console.error(e); }
+}
+
+async function acceptRide(ride_id) {
+    const r = await fetch(`${API_BASE}/rides/${ride_id}/accept`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ driver_id: Number(userId) })
+    });
+    const d = await r.json();
+    if (!r.ok) { toast(d.error || 'Could not accept ride.', 'error'); return; }
+    toast(`Ride #${ride_id} accepted.`, 'success');
+    loadAll();
+}
+
+async function loadHistory() {
+    try {
+        const r = await fetch(`${API_BASE}/driver/${userId}/rides`);
+        const list = await r.json();
+        const tbody = document.getElementById('historyTable');
+        if (!list.length) {
+            tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-300">No trips yet.</td></tr>`;
+            return;
+        }
+        tbody.innerHTML = list.map(rd => {
+            const statusColor = {
+                'Accepted': 'bg-blue-400/20 text-blue-200',
+                'En Route': 'bg-purple-400/20 text-purple-200',
+                'In Progress': 'bg-emerald-400/20 text-emerald-200',
+                'Completed': 'bg-emerald-500/20 text-emerald-200',
+                'Cancelled': 'bg-rose-500/20 text-rose-200'
+            }[rd.status] || 'bg-slate-400/20 text-slate-200';
+            const payColor = {
+                'Paid': 'bg-emerald-500/20 text-emerald-200',
+                'Pending': 'bg-amber-400/20 text-amber-200',
+                'Failed': 'bg-rose-500/20 text-rose-200'
+            }[rd.payment_status] || 'bg-slate-400/20 text-slate-300';
+            
+            let action = '';
+            if (rd.status === 'Completed' && !rd.rated) {
+                action = `<button onclick="openRate(${rd.ride_id}, ${rd.rider_id}, '${(rd.rider_name || '').replace(/'/g,'\\\'')}')" class="mt-1 text-xs bg-amber-500/30 hover:bg-amber-500/50 text-amber-100 px-3 py-1.5 rounded-lg"><i class="fa-solid fa-star"></i> Rate</button>`;
+            }
+            
+            return `
+                <tr class="border-b border-white/5 hover:bg-white/5">
+                    <td class="py-3 px-2 text-xs text-slate-300">${formatDate(rd.scheduled_time)}</td>
+                    <td class="py-3 px-2 text-sm">${rd.rider_name} ${action}</td>
+                    <td class="py-3 px-2">
+                        <div class="text-xs"><i class="fa-solid fa-circle-dot text-teal-300"></i> ${rd.pickup_loc}</div>
+                        <div class="text-xs text-slate-300"><i class="fa-solid fa-location-dot text-rose-300"></i> ${rd.dropoff_loc}</div>
+                    </td>
+                    <td class="py-3 px-2 text-sm font-semibold">Rs. ${formatNumber(rd.fare)}</td>
+                    <td class="py-3 px-2"><span class="pill ${statusColor}">${rd.status}</span></td>
+                    <td class="py-3 px-2"><span class="pill ${payColor}">${rd.payment_status || 'Unpaid'}</span></td>
+                </tr>`;
+        }).join('');
+    } catch (e) { console.error(e); }
+}
+
+// RATE MODAL
+function openRate(ride_id, rider_id, rider_name) {
+    rateState = { ride_id, rated_to: rider_id, score: 0 };
+    document.getElementById('rateRiderName').textContent = rider_name || 'your rider';
+    document.getElementById('rateComment').value = '';
+    document.querySelectorAll('#starsBox i').forEach(s => { s.classList.replace('fa-solid','fa-regular'); });
+    document.getElementById('rateModal').classList.remove('hidden');
+}
+function closeRate() { document.getElementById('rateModal').classList.add('hidden'); }
+document.querySelectorAll('#starsBox i').forEach(star => {
+    star.addEventListener('click', () => {
+        const v = +star.dataset.v;
+        rateState.score = v;
+        document.querySelectorAll('#starsBox i').forEach(s => {
+            const sv = +s.dataset.v;
+            s.classList.toggle('fa-solid', sv <= v);
+            s.classList.toggle('fa-regular', sv > v);
+        });
+    });
+});
+async function submitRate() {
+    if (!rateState.score) { toast('Please pick a star rating first.', 'warn'); return; }
+    const r = await fetch(`${API_BASE}/rides/${rateState.ride_id}/rate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            score: rateState.score,
+            comment: document.getElementById('rateComment').value,
+            rated_by: Number(userId),
+            rated_to: rateState.rated_to
+        })
+    });
+    const d = await r.json().catch(() => ({}));
+    closeRate();
+    if (r.ok) toast('Thanks for rating the rider!', 'success');
+    else toast(d.error || 'Could not submit rating.', 'error');
+    loadHistory();
+}
+</script>
+</body>
+</html>

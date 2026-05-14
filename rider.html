@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RideFlow | Rider</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0d9488 0%, #0f172a 100%);
+            min-height: 100vh;
+        }
+        .glass { background: rgba(255,255,255,0.1); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.18); }
+        .glass-dark { background: rgba(15,23,42,0.45); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1); }
+        .glass-input { background: rgba(255,255,255,0.92); border: 1px solid transparent; transition: all 0.25s ease; }
+        .glass-input:focus { border-color: #0d9488; box-shadow: 0 0 0 4px rgba(13,148,136,0.15); outline: none; }
+        .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+        .modal-backdrop { background: rgba(0,0,0,0.55); backdrop-filter: blur(4px); }
+        .scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.25); border-radius: 4px; }
+    </style>
+</head>
+<body class="text-slate-100">
+
+<!-- TOP BAR -->
+<header class="glass-dark sticky top-0 z-30 border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-teal-500/30 flex items-center justify-center">
+                <i class="fa-solid fa-car text-teal-200 text-lg"></i>
+            </div>
+            <div>
+                <h1 class="text-lg font-bold tracking-tight">RideFlow</h1>
+                <p class="text-xs text-teal-200">Rider Dashboard</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-3">
+            <div class="hidden sm:flex pill bg-emerald-500/20 text-emerald-200">
+                <i class="fa-solid fa-wallet"></i>
+                <span>Rs. <span id="walletPill">—</span></span>
+            </div>
+            <span id="userGreeting" class="text-sm text-slate-300 hidden md:inline">Welcome</span>
+            <button onclick="logout()" class="bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 text-sm px-3 py-2 rounded-lg flex items-center gap-2">
+                <i class="fa-solid fa-right-from-bracket"></i>
+                <span class="hidden sm:inline">Logout</span>
+            </button>
+        </div>
+    </div>
+</header>
+
+<main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- ACTIVE RIDE -->
+    <section id="activeRideSection" class="hidden">
+        <div class="glass rounded-2xl p-6 relative overflow-hidden">
+            <div class="absolute -top-16 -right-16 w-48 h-48 bg-teal-400 rounded-full mix-blend-multiply filter blur-3xl opacity-30"></div>
+            <div class="relative z-10 flex flex-wrap items-start justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-2 mb-3">
+                        <span class="pill bg-amber-400/20 text-amber-200" id="activeStatusPill"><i class="fa-solid fa-circle-notch fa-spin"></i> Status</span>
+                        <span class="text-xs text-slate-300" id="activeRideId"></span>
+                    </div>
+                    <h2 class="text-xl font-bold mb-1">Your active ride</h2>
+                    <div class="text-sm text-slate-200 space-y-1 mt-3">
+                        <div class="flex items-center gap-2"><i class="fa-solid fa-circle-dot text-teal-300 text-xs"></i><span id="activePickup">—</span></div>
+                        <div class="flex items-center gap-2"><i class="fa-solid fa-location-dot text-rose-300 text-xs"></i><span id="activeDropoff">—</span></div>
+                        <div class="text-xs text-slate-300 mt-2"><i class="fa-regular fa-clock"></i> <span id="activeTime">—</span> · Fare: Rs. <span id="activeFare">—</span></div>
+                    </div>
+                </div>
+                <div class="text-sm text-right" id="activeDriverInfo">
+                    <p class="text-slate-300 text-xs uppercase tracking-wider">Driver</p>
+                    <p class="font-semibold" id="activeDriverName">Awaiting driver...</p>
+                    <p class="text-xs text-slate-300" id="activeVehicle"></p>
+                </div>
+            </div>
+            <div class="relative z-10 flex flex-wrap gap-2 mt-5">
+                <button id="cancelRideBtn" onclick="cancelActive()" class="bg-rose-500/80 hover:bg-rose-500 text-white text-sm px-4 py-2 rounded-lg flex items-center gap-2">
+                    <i class="fa-solid fa-ban"></i> Cancel Ride
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        <!-- BOOK A RIDE -->
+        <section class="lg:col-span-2 glass rounded-2xl p-6">
+            <div class="flex items-center gap-3 mb-5">
+                <div class="w-10 h-10 rounded-xl bg-teal-500/30 flex items-center justify-center"><i class="fa-solid fa-route text-teal-200"></i></div>
+                <div>
+                    <h2 class="text-lg font-bold">Book a Ride</h2>
+                    <p class="text-xs text-slate-300">Where can RideFlow take you today?</p>
+                </div>
+            </div>
+
+            <form id="bookForm" class="space-y-4" onsubmit="bookRide(event)">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-slate-200 text-sm mb-1">Pickup</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-circle-dot text-teal-500 absolute left-3 top-1/2 -translate-y-1/2 text-xs"></i>
+                            <input id="pickup" placeholder="e.g. F-6 Markaz" class="glass-input w-full pl-9 pr-3 py-3 rounded-xl text-slate-800 text-sm" required />
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-slate-200 text-sm mb-1">Dropoff</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-location-dot text-rose-500 absolute left-3 top-1/2 -translate-y-1/2 text-xs"></i>
+                            <input id="dropoff" placeholder="e.g. I-8 Sector" class="glass-input w-full pl-9 pr-3 py-3 rounded-xl text-slate-800 text-sm" required />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-slate-200 text-sm mb-1">Vehicle Type</label>
+                        <select id="vehicleType" class="glass-input w-full px-3 py-3 rounded-xl text-slate-800 text-sm">
+                            <option value="Economy">Economy (Rs. 250)</option>
+                            <option value="Premium">Premium (Rs. 500)</option>
+                            <option value="Bike">Bike (Rs. 150)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-slate-200 text-sm mb-1">Promo (optional)</label>
+                        <input id="promo" placeholder="FIRST50" class="glass-input w-full px-3 py-3 rounded-xl text-slate-800 text-sm uppercase" />
+                    </div>
+                    <div class="flex items-end">
+                        <button type="submit" class="w-full bg-teal-600 hover:bg-teal-500 text-white font-semibold py-3 rounded-xl flex justify-center items-center gap-2 active:scale-[0.98] transition">
+                            <i class="fa-solid fa-paper-plane"></i> Request Ride
+                        </button>
+                    </div>
+                </div>
+                <p id="bookMsg" class="text-sm hidden"></p>
+            </form>
+        </section>
+
+        <!-- WALLET -->
+        <section class="glass rounded-2xl p-6">
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-10 h-10 rounded-xl bg-emerald-500/30 flex items-center justify-center"><i class="fa-solid fa-wallet text-emerald-200"></i></div>
+                <div>
+                    <h2 class="text-lg font-bold">Wallet</h2>
+                    <p class="text-xs text-slate-300">Pay rides instantly</p>
+                </div>
+            </div>
+            <div class="bg-gradient-to-br from-emerald-500/30 to-teal-700/30 rounded-xl p-5 mb-4 border border-white/10">
+                <p class="text-xs text-emerald-100 uppercase tracking-widest">Available balance</p>
+                <p class="text-3xl font-bold mt-1">Rs. <span id="walletBalance">0.00</span></p>
+            </div>
+            <form onsubmit="topup(event)" class="flex gap-2">
+                <input id="topupAmt" type="number" min="1" placeholder="Top-up amount" class="glass-input flex-1 px-3 py-2.5 rounded-lg text-slate-800 text-sm" />
+                <button class="bg-emerald-500 hover:bg-emerald-400 text-white font-semibold px-4 rounded-lg text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-plus"></i> Top up
+                </button>
+            </form>
+
+            <div class="grid grid-cols-2 gap-3 mt-5 text-center">
+                <div class="bg-white/5 rounded-xl p-3">
+                    <p class="text-2xl font-bold" id="totalRides">0</p>
+                    <p class="text-xs text-slate-300">Total rides</p>
+                </div>
+                <div class="bg-white/5 rounded-xl p-3">
+                    <p class="text-2xl font-bold" id="completedRides">0</p>
+                    <p class="text-xs text-slate-300">Completed</p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- RIDE HISTORY -->
+    <section class="glass rounded-2xl p-6">
+        <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-indigo-500/30 flex items-center justify-center"><i class="fa-solid fa-clock-rotate-left text-indigo-200"></i></div>
+                <div>
+                    <h2 class="text-lg font-bold">Ride History</h2>
+                    <p class="text-xs text-slate-300">All your past trips</p>
+                </div>
+            </div>
+            <button onclick="loadRides()" class="text-sm text-teal-200 hover:text-teal-100 flex items-center gap-1.5">
+                <i class="fa-solid fa-rotate-right"></i> Refresh
+            </button>
+        </div>
+        <div class="overflow-x-auto scrollbar">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="text-left text-xs text-slate-300 uppercase tracking-wider border-b border-white/10">
+                        <th class="py-3 px-2">When</th>
+                        <th class="py-3 px-2">Route</th>
+                        <th class="py-3 px-2">Driver</th>
+                        <th class="py-3 px-2">Fare</th>
+                        <th class="py-3 px-2">Status</th>
+                        <th class="py-3 px-2">Payment</th>
+                        <th class="py-3 px-2">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="ridesTable">
+                    <tr><td colspan="7" class="py-8 text-center text-slate-300"><i class="fa-solid fa-spinner fa-spin"></i> Loading rides...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</main>
+
+<!-- PAY MODAL -->
+<div id="payModal" class="hidden fixed inset-0 modal-backdrop z-40 flex items-center justify-center p-4">
+    <div class="glass-dark rounded-2xl w-full max-w-md p-6 border border-white/10">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-bold">Pay for ride #<span id="payRideId"></span></h3>
+            <button onclick="closePay()" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <p class="text-sm text-slate-300 mb-4">Amount: <strong>Rs. <span id="payAmt"></span></strong></p>
+        <label class="block text-sm text-slate-200 mb-1">Payment method</label>
+        <select id="payType" class="glass-input w-full px-3 py-3 rounded-xl text-slate-800 text-sm mb-4">
+            <option value="Cash">Cash</option>
+            <option value="Wallet">Wallet</option>
+            <option value="Card">Card</option>
+        </select>
+        <button onclick="submitPay()" class="w-full bg-teal-600 hover:bg-teal-500 text-white font-semibold py-3 rounded-xl flex justify-center items-center gap-2">
+            <i class="fa-solid fa-check"></i> Confirm Payment
+        </button>
+    </div>
+</div>
+
+<!-- RATE MODAL -->
+<div id="rateModal" class="hidden fixed inset-0 modal-backdrop z-40 flex items-center justify-center p-4">
+    <div class="glass-dark rounded-2xl w-full max-w-md p-6 border border-white/10">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-bold">Rate your ride</h3>
+            <button onclick="closeRate()" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <p class="text-sm text-slate-300 mb-3">How was driver <strong id="rateDriverName"></strong>?</p>
+        <div id="starsBox" class="flex gap-1 text-3xl text-amber-300 mb-4 cursor-pointer">
+            <i class="fa-regular fa-star" data-v="1"></i>
+            <i class="fa-regular fa-star" data-v="2"></i>
+            <i class="fa-regular fa-star" data-v="3"></i>
+            <i class="fa-regular fa-star" data-v="4"></i>
+            <i class="fa-regular fa-star" data-v="5"></i>
+        </div>
+        <textarea id="rateComment" placeholder="Optional comment..." class="glass-input w-full px-3 py-3 rounded-xl text-slate-800 text-sm mb-4 h-24 resize-none"></textarea>
+        <button onclick="submitRate()" class="w-full bg-teal-600 hover:bg-teal-500 text-white font-semibold py-3 rounded-xl flex justify-center items-center gap-2">
+            <i class="fa-solid fa-paper-plane"></i> Submit Rating
+        </button>
+    </div>
+</div>
+
+<script src="script.js"></script>
+<script>
+const userId = localStorage.getItem('rideflow_user_id');
+let currentRides = [];
+let activeRide = null;
+let rateState = { ride_id: null, rated_to: null, score: 0 };
+let payState = { ride_id: null, amount: 0 };
+
+document.addEventListener('DOMContentLoaded', () => {
+    if (localStorage.getItem('rideflow_role') !== 'Rider') {
+        window.location.href = 'index.html';
+        return;
+    }
+    loadProfile();
+    loadActiveRide();
+    loadRides();
+    setInterval(() => { loadActiveRide(); loadRides(); loadProfile(); }, 15000);
+
+    // Modal dismissal: backdrop click + ESC
+    bindModalDismiss(document.getElementById('payModal'), closePay);
+    bindModalDismiss(document.getElementById('rateModal'), closeRate);
+});
+
+async function loadProfile() {
+    try {
+        const r = await fetch(`${API_BASE}/rider/${userId}/profile`);
+        const d = await r.json();
+        document.getElementById('walletBalance').textContent = formatNumber(d.wallet_balance);
+        document.getElementById('walletPill').textContent = formatNumber(d.wallet_balance);
+        document.getElementById('totalRides').textContent = d.total_rides || 0;
+        document.getElementById('completedRides').textContent = d.completed_rides || 0;
+    } catch (e) { console.error(e); }
+}
+
+async function loadActiveRide() {
+    try {
+        const r = await fetch(`${API_BASE}/rider/${userId}/active-ride`);
+        const d = await r.json();
+        const sec = document.getElementById('activeRideSection');
+        if (!d) { sec.classList.add('hidden'); activeRide = null; return; }
+        activeRide = d;
+        sec.classList.remove('hidden');
+        document.getElementById('activeRideId').textContent = `Ride #${d.ride_id}`;
+        document.getElementById('activePickup').textContent = d.pickup_loc;
+        document.getElementById('activeDropoff').textContent = d.dropoff_loc;
+        document.getElementById('activeTime').textContent = formatDate(d.scheduled_time);
+        document.getElementById('activeFare').textContent = formatNumber(d.fare);
+        document.getElementById('activeDriverName').textContent = d.driver_name || 'Awaiting driver...';
+        document.getElementById('activeVehicle').textContent = d.vehicle_model
+            ? `${d.vehicle_model} · ${d.license_plate}` : '';
+
+        const pill = document.getElementById('activeStatusPill');
+        const colorMap = {
+            'Requested': 'bg-amber-400/20 text-amber-200',
+            'Accepted': 'bg-blue-400/20 text-blue-200',
+            'En Route': 'bg-purple-400/20 text-purple-200',
+            'In Progress': 'bg-emerald-400/20 text-emerald-200'
+        };
+        pill.className = 'pill ' + (colorMap[d.status] || 'bg-slate-400/20 text-slate-200');
+        pill.innerHTML = `<i class="fa-solid fa-circle text-[8px]"></i> ${d.status}`;
+
+        document.getElementById('cancelRideBtn').style.display =
+            ['Requested', 'Accepted'].includes(d.status) ? 'inline-flex' : 'none';
+    } catch (e) { console.error(e); }
+}
+
+async function loadRides() {
+    try {
+        const r = await fetch(`${API_BASE}/rider/${userId}/rides`);
+        currentRides = await r.json();
+        const tbody = document.getElementById('ridesTable');
+        if (!currentRides.length) {
+            tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-300">No rides yet — book your first one above!</td></tr>`;
+            return;
+        }
+        tbody.innerHTML = currentRides.map(rd => {
+            const statusColor = {
+                'Requested': 'bg-amber-400/20 text-amber-200',
+                'Accepted': 'bg-blue-400/20 text-blue-200',
+                'En Route': 'bg-purple-400/20 text-purple-200',
+                'In Progress': 'bg-emerald-400/20 text-emerald-200',
+                'Completed': 'bg-emerald-500/20 text-emerald-200',
+                'Cancelled': 'bg-rose-500/20 text-rose-200'
+            }[rd.status] || 'bg-slate-400/20 text-slate-200';
+
+            const payColor = {
+                'Paid': 'bg-emerald-500/20 text-emerald-200',
+                'Pending': 'bg-amber-400/20 text-amber-200',
+                'Failed': 'bg-rose-500/20 text-rose-200',
+                'Refunded': 'bg-blue-400/20 text-blue-200'
+            }[rd.payment_status] || 'bg-slate-400/20 text-slate-300';
+
+            let action = '';
+            if (rd.status === 'Completed' && rd.payment_status !== 'Paid') {
+                action = `<button onclick="openPay(${rd.ride_id}, ${rd.fare})" class="text-xs bg-teal-500/30 hover:bg-teal-500/50 text-teal-100 px-3 py-1.5 rounded-lg"><i class="fa-solid fa-credit-card"></i> Pay</button>`;
+            } else if (rd.status === 'Completed' && !rd.rated && rd.driver_id) {
+                action = `<button onclick="openRate(${rd.ride_id}, ${rd.driver_id}, '${(rd.driver_name || '').replace(/'/g,'\\\'')}')" class="text-xs bg-amber-500/30 hover:bg-amber-500/50 text-amber-100 px-3 py-1.5 rounded-lg"><i class="fa-solid fa-star"></i> Rate</button>`;
+            } else if (['Requested','Accepted'].includes(rd.status)) {
+                action = `<button onclick="cancelRide(${rd.ride_id})" class="text-xs bg-rose-500/30 hover:bg-rose-500/50 text-rose-100 px-3 py-1.5 rounded-lg"><i class="fa-solid fa-ban"></i> Cancel</button>`;
+            } else {
+                action = `<span class="text-xs text-slate-400">—</span>`;
+            }
+
+            return `
+                <tr class="border-b border-white/5 hover:bg-white/5">
+                    <td class="py-3 px-2 text-xs text-slate-300">${formatDate(rd.scheduled_time)}</td>
+                    <td class="py-3 px-2">
+                        <div class="text-xs"><i class="fa-solid fa-circle-dot text-teal-300"></i> ${rd.pickup_loc}</div>
+                        <div class="text-xs text-slate-300"><i class="fa-solid fa-location-dot text-rose-300"></i> ${rd.dropoff_loc}</div>
+                    </td>
+                    <td class="py-3 px-2 text-sm">${rd.driver_name || '<span class="text-slate-400">—</span>'}</td>
+                    <td class="py-3 px-2 text-sm font-semibold">Rs. ${formatNumber(rd.fare)}</td>
+                    <td class="py-3 px-2"><span class="pill ${statusColor}">${rd.status}</span></td>
+                    <td class="py-3 px-2"><span class="pill ${payColor}">${rd.payment_status || 'Unpaid'}</span></td>
+                    <td class="py-3 px-2">${action}</td>
+                </tr>`;
+        }).join('');
+    } catch (e) { console.error(e); }
+}
+
+async function bookRide(e) {
+    e.preventDefault();
+    const pickup = document.getElementById('pickup').value.trim();
+    const dropoff = document.getElementById('dropoff').value.trim();
+    const vt = document.getElementById('vehicleType').value;
+    const promo = document.getElementById('promo').value.trim();
+    const fareMap = { Economy: 250, Premium: 500, Bike: 150 };
+    const msg = document.getElementById('bookMsg');
+    msg.classList.add('hidden');
+
+    try {
+        const r = await fetch(`${API_BASE}/rider/${userId}/rides`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ pickup_loc: pickup, dropoff_loc: dropoff, fare: fareMap[vt], promo_code: promo || undefined })
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || 'Booking failed');
+        msg.className = 'text-sm bg-emerald-500/20 text-emerald-200 px-3 py-2 rounded-lg';
+        msg.innerHTML = `<i class="fa-solid fa-check-circle"></i> Ride booked! Fare: Rs. ${formatNumber(d.fare)} · Looking for a driver...`;
+        msg.classList.remove('hidden');
+        toast('Ride requested — searching for a driver...', 'success');
+        document.getElementById('bookForm').reset();
+        loadActiveRide();
+        loadRides();
+    } catch (err) {
+        msg.className = 'text-sm bg-rose-500/20 text-rose-200 px-3 py-2 rounded-lg';
+        msg.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> ${err.message}`;
+        msg.classList.remove('hidden');
+        toast(err.message, 'error');
+    }
+}
+
+async function cancelActive() {
+    if (!activeRide) return;
+    cancelRide(activeRide.ride_id);
+}
+
+async function cancelRide(id) {
+    const yes = await confirmAction('Cancel this ride? This action cannot be undone.', { okLabel: 'Cancel ride' });
+    if (!yes) return;
+    await fetch(`${API_BASE}/rides/${id}/cancel`, { method: 'POST' });
+    toast('Ride cancelled.', 'info');
+    loadActiveRide();
+    loadRides();
+}
+
+async function topup(e) {
+    e.preventDefault();
+    const amt = document.getElementById('topupAmt').value;
+    if (!amt) return;
+    const r = await fetch(`${API_BASE}/rider/${userId}/wallet/topup`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount: amt })
+    });
+    if (r.ok) toast(`Wallet topped up: Rs. ${formatNumber(amt)}`, 'success');
+    else toast('Top-up failed.', 'error');
+    document.getElementById('topupAmt').value = '';
+    loadProfile();
+}
+
+// PAY MODAL
+function openPay(ride_id, amount) {
+    payState = { ride_id, amount };
+    document.getElementById('payRideId').textContent = ride_id;
+    document.getElementById('payAmt').textContent = formatNumber(amount);
+    document.getElementById('payModal').classList.remove('hidden');
+}
+function closePay() { document.getElementById('payModal').classList.add('hidden'); }
+async function submitPay() {
+    const payment_type = document.getElementById('payType').value;
+    const r = await fetch(`${API_BASE}/rides/${payState.ride_id}/pay`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ payment_type })
+    });
+    const d = await r.json().catch(() => ({}));
+    closePay();
+    if (r.ok) toast(`Payment of Rs. ${formatNumber(payState.amount)} confirmed.`, 'success');
+    else toast(d.error || 'Payment failed.', 'error');
+    loadRides();
+    loadProfile();
+}
+
+// RATE MODAL
+function openRate(ride_id, driver_id, driver_name) {
+    rateState = { ride_id, rated_to: driver_id, score: 0 };
+    document.getElementById('rateDriverName').textContent = driver_name || 'your driver';
+    document.getElementById('rateComment').value = '';
+    document.querySelectorAll('#starsBox i').forEach(s => { s.classList.replace('fa-solid','fa-regular'); });
+    document.getElementById('rateModal').classList.remove('hidden');
+}
+function closeRate() { document.getElementById('rateModal').classList.add('hidden'); }
+document.querySelectorAll('#starsBox i').forEach(star => {
+    star.addEventListener('click', () => {
+        const v = +star.dataset.v;
+        rateState.score = v;
+        document.querySelectorAll('#starsBox i').forEach(s => {
+            const sv = +s.dataset.v;
+            s.classList.toggle('fa-solid', sv <= v);
+            s.classList.toggle('fa-regular', sv > v);
+        });
+    });
+});
+async function submitRate() {
+    if (!rateState.score) { toast('Please pick a star rating first.', 'warn'); return; }
+    const r = await fetch(`${API_BASE}/rides/${rateState.ride_id}/rate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            score: rateState.score,
+            comment: document.getElementById('rateComment').value,
+            rated_by: Number(userId),
+            rated_to: rateState.rated_to
+        })
+    });
+    const d = await r.json().catch(() => ({}));
+    closeRate();
+    if (r.ok) toast('Thanks for the rating!', 'success');
+    else toast(d.error || 'Could not submit rating.', 'error');
+    loadRides();
+}
+</script>
+</body>
+</html>

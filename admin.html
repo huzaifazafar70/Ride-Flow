@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RideFlow | Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+    <style>
+        body { font-family: 'Inter', sans-serif; background: linear-gradient(135deg, #0d9488 0%, #0f172a 100%); min-height: 100vh; }
+        .glass { background: rgba(255,255,255,0.1); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.18); }
+        .glass-dark { background: rgba(15,23,42,0.45); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1); }
+        .glass-input { background: rgba(255,255,255,0.92); border: 1px solid transparent; transition: all 0.25s ease; }
+        .glass-input:focus { border-color: #0d9488; box-shadow: 0 0 0 4px rgba(13,148,136,0.15); outline: none; }
+        .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+        .scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.25); border-radius: 4px; }
+        .nav-item { transition: all 0.2s; }
+        .nav-item.active { background: rgba(13,148,136,0.35); color: white; }
+        .nav-item:hover { background: rgba(255,255,255,0.06); }
+    </style>
+</head>
+<body class="text-slate-100">
+
+<div class="flex min-h-screen">
+    <!-- SIDEBAR -->
+    <aside class="w-64 glass-dark border-r border-white/10 hidden lg:flex flex-col p-5 sticky top-0 h-screen">
+        <div class="flex items-center gap-3 mb-8">
+            <div class="w-10 h-10 rounded-xl bg-teal-500/30 flex items-center justify-center">
+                <i class="fa-solid fa-shield-halved text-teal-200 text-lg"></i>
+            </div>
+            <div>
+                <h1 class="text-lg font-bold tracking-tight">RideFlow</h1>
+                <p class="text-xs text-teal-200">Admin Console</p>
+            </div>
+        </div>
+
+        <nav class="space-y-1 text-sm flex-1">
+            <button onclick="showTab('dashboard')" data-tab="dashboard" class="nav-item active w-full text-left px-3 py-2.5 rounded-lg flex items-center gap-3"><i class="fa-solid fa-gauge w-5"></i> Dashboard</button>
+            <button onclick="showTab('users')" data-tab="users" class="nav-item w-full text-left px-3 py-2.5 rounded-lg flex items-center gap-3"><i class="fa-solid fa-users w-5"></i> Users</button>
+            <button onclick="showTab('drivers')" data-tab="drivers" class="nav-item w-full text-left px-3 py-2.5 rounded-lg flex items-center gap-3"><i class="fa-solid fa-id-badge w-5"></i> Drivers</button>
+            <button onclick="showTab('rides')" data-tab="rides" class="nav-item w-full text-left px-3 py-2.5 rounded-lg flex items-center gap-3"><i class="fa-solid fa-route w-5"></i> Rides</button>
+            <button onclick="showTab('payments')" data-tab="payments" class="nav-item w-full text-left px-3 py-2.5 rounded-lg flex items-center gap-3"><i class="fa-solid fa-credit-card w-5"></i> Payments</button>
+            <button onclick="showTab('promos')" data-tab="promos" class="nav-item w-full text-left px-3 py-2.5 rounded-lg flex items-center gap-3"><i class="fa-solid fa-tags w-5"></i> Promo Codes</button>
+            <button onclick="showTab('ratings')" data-tab="ratings" class="nav-item w-full text-left px-3 py-2.5 rounded-lg flex items-center gap-3"><i class="fa-solid fa-star w-5"></i> Ratings</button>
+        </nav>
+
+        <div class="border-t border-white/10 pt-4">
+            <div class="text-xs text-slate-300 mb-2" id="userGreeting">Admin</div>
+            <button onclick="logout()" class="w-full bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 text-sm px-3 py-2 rounded-lg flex items-center justify-center gap-2">
+                <i class="fa-solid fa-right-from-bracket"></i> Logout
+            </button>
+        </div>
+    </aside>
+
+    <!-- MOBILE TOP BAR -->
+    <div class="lg:hidden fixed top-0 left-0 right-0 glass-dark z-40 border-b border-white/10">
+        <div class="flex items-center justify-between px-4 py-3">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-shield-halved text-teal-200"></i>
+                <span class="font-bold">RideFlow Admin</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <select onchange="showTab(this.value)" id="mobileTab" class="glass-input text-slate-800 text-sm px-2 py-1.5 rounded-lg">
+                    <option value="dashboard">Dashboard</option>
+                    <option value="users">Users</option>
+                    <option value="drivers">Drivers</option>
+                    <option value="rides">Rides</option>
+                    <option value="payments">Payments</option>
+                    <option value="promos">Promos</option>
+                    <option value="ratings">Ratings</option>
+                </select>
+                <button onclick="logout()" class="bg-rose-500/20 text-rose-200 px-2 py-1.5 rounded-lg text-sm"><i class="fa-solid fa-right-from-bracket"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN -->
+    <main class="flex-1 p-4 sm:p-6 lg:p-8 mt-14 lg:mt-0">
+
+        <!-- DASHBOARD TAB -->
+        <section id="tab-dashboard" class="tab-pane space-y-6">
+            <h2 class="text-2xl font-bold mb-4">Dashboard Overview</h2>
+
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div class="glass rounded-2xl p-4">
+                    <div class="flex items-center justify-between mb-2"><span class="text-xs text-slate-300 uppercase tracking-wider">Users</span><i class="fa-solid fa-users text-blue-300"></i></div>
+                    <p class="text-3xl font-bold" id="statUsers">0</p>
+                    <p class="text-xs text-slate-300 mt-1"><span id="statRiders">0</span> riders · <span id="statDrivers">0</span> drivers</p>
+                </div>
+                <div class="glass rounded-2xl p-4">
+                    <div class="flex items-center justify-between mb-2"><span class="text-xs text-slate-300 uppercase tracking-wider">Rides</span><i class="fa-solid fa-route text-purple-300"></i></div>
+                    <p class="text-3xl font-bold" id="statRides">0</p>
+                    <p class="text-xs text-slate-300 mt-1"><span id="statCompleted">0</span> completed</p>
+                </div>
+                <div class="glass rounded-2xl p-4">
+                    <div class="flex items-center justify-between mb-2"><span class="text-xs text-slate-300 uppercase tracking-wider">Revenue</span><i class="fa-solid fa-sack-dollar text-emerald-300"></i></div>
+                    <p class="text-3xl font-bold">Rs. <span id="statRevenue">0</span></p>
+                    <p class="text-xs text-slate-300 mt-1">From paid rides</p>
+                </div>
+                <div class="glass rounded-2xl p-4">
+                    <div class="flex items-center justify-between mb-2"><span class="text-xs text-slate-300 uppercase tracking-wider">Online drivers</span><i class="fa-solid fa-circle text-emerald-400"></i></div>
+                    <p class="text-3xl font-bold" id="statOnline">0</p>
+                    <p class="text-xs text-amber-200 mt-1"><span id="statPending">0</span> pending verification</p>
+                </div>
+            </div>
+
+            <!-- Top drivers view -->
+            <div class="glass rounded-2xl p-6">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="w-10 h-10 rounded-xl bg-amber-500/30 flex items-center justify-center"><i class="fa-solid fa-trophy text-amber-200"></i></div>
+                    <div>
+                        <h3 class="text-lg font-bold">Top Drivers</h3>
+                        <p class="text-xs text-slate-300">From <code class="text-teal-200">TopDriversView</code> (rating > 4.5)</p>
+                    </div>
+                </div>
+                <div class="overflow-x-auto scrollbar">
+                    <table class="w-full text-sm">
+                        <thead><tr class="text-left text-xs text-slate-300 uppercase border-b border-white/10">
+                            <th class="py-3 px-2">Driver</th><th class="py-3 px-2">License #</th><th class="py-3 px-2">Rating</th><th class="py-3 px-2">Availability</th>
+                        </tr></thead>
+                        <tbody id="topDriversTable"><tr><td colspan="4" class="py-6 text-center text-slate-300">Loading…</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- USERS TAB -->
+        <section id="tab-users" class="tab-pane hidden space-y-6">
+            <h2 class="text-2xl font-bold">Users</h2>
+            <div class="glass rounded-2xl p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <input id="userSearch" oninput="renderUsers()" placeholder="Search by name, email, role…" class="glass-input w-full sm:w-80 px-3 py-2 rounded-lg text-slate-800 text-sm" />
+                    <button onclick="loadUsers()" class="text-sm text-teal-200 hover:text-teal-100"><i class="fa-solid fa-rotate-right"></i> Refresh</button>
+                </div>
+                <div class="overflow-x-auto scrollbar">
+                    <table class="w-full text-sm">
+                        <thead><tr class="text-left text-xs text-slate-300 uppercase border-b border-white/10">
+                            <th class="py-3 px-2">ID</th><th class="py-3 px-2">Name</th><th class="py-3 px-2">Email</th><th class="py-3 px-2">Phone</th><th class="py-3 px-2">Role</th><th class="py-3 px-2">Extra</th><th class="py-3 px-2">Status</th><th class="py-3 px-2">Actions</th>
+                        </tr></thead>
+                        <tbody id="usersTable"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- DRIVERS TAB -->
+        <section id="tab-drivers" class="tab-pane hidden space-y-6">
+            <h2 class="text-2xl font-bold">Driver Verification</h2>
+            <div class="glass rounded-2xl p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <p class="text-sm text-slate-300">Review documents and approve or reject driver applications.</p>
+                    <button onclick="loadDrivers()" class="text-sm text-teal-200 hover:text-teal-100"><i class="fa-solid fa-rotate-right"></i> Refresh</button>
+                </div>
+                <div class="overflow-x-auto scrollbar">
+                    <table class="w-full text-sm">
+                        <thead><tr class="text-left text-xs text-slate-300 uppercase border-b border-white/10">
+                            <th class="py-3 px-2">Driver</th><th class="py-3 px-2">License #</th><th class="py-3 px-2">CNIC</th><th class="py-3 px-2">Vehicle</th><th class="py-3 px-2">Rating</th><th class="py-3 px-2">Avail</th><th class="py-3 px-2">Status</th><th class="py-3 px-2">Actions</th>
+                        </tr></thead>
+                        <tbody id="driversTable"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- RIDES TAB -->
+        <section id="tab-rides" class="tab-pane hidden space-y-6">
+            <h2 class="text-2xl font-bold">Rides</h2>
+            <div class="glass rounded-2xl p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <input id="rideSearch" oninput="renderRides()" placeholder="Search rider/driver/route…" class="glass-input w-full sm:w-80 px-3 py-2 rounded-lg text-slate-800 text-sm" />
+                    <button onclick="loadRides()" class="text-sm text-teal-200 hover:text-teal-100"><i class="fa-solid fa-rotate-right"></i> Refresh</button>
+                </div>
+                <div class="overflow-x-auto scrollbar">
+                    <table class="w-full text-sm">
+                        <thead><tr class="text-left text-xs text-slate-300 uppercase border-b border-white/10">
+                            <th class="py-3 px-2">#</th><th class="py-3 px-2">When</th><th class="py-3 px-2">Rider</th><th class="py-3 px-2">Driver</th><th class="py-3 px-2">Route</th><th class="py-3 px-2">Fare</th><th class="py-3 px-2">Status</th><th class="py-3 px-2">Payment</th><th class="py-3 px-2">Promo</th>
+                        </tr></thead>
+                        <tbody id="ridesTable"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- PAYMENTS TAB -->
+        <section id="tab-payments" class="tab-pane hidden space-y-6">
+            <h2 class="text-2xl font-bold">Payments</h2>
+            <div class="glass rounded-2xl p-6">
+                <div class="overflow-x-auto scrollbar">
+                    <table class="w-full text-sm">
+                        <thead><tr class="text-left text-xs text-slate-300 uppercase border-b border-white/10">
+                            <th class="py-3 px-2">#</th><th class="py-3 px-2">Ride #</th><th class="py-3 px-2">Rider</th><th class="py-3 px-2">Driver</th><th class="py-3 px-2">Type</th><th class="py-3 px-2">Amount</th><th class="py-3 px-2">Status</th><th class="py-3 px-2">When</th>
+                        </tr></thead>
+                        <tbody id="paymentsTable"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- PROMOS TAB -->
+        <section id="tab-promos" class="tab-pane hidden space-y-6">
+            <h2 class="text-2xl font-bold">Promo Codes</h2>
+            <div class="grid lg:grid-cols-3 gap-6">
+                <div class="glass rounded-2xl p-6 lg:col-span-1">
+                    <h3 class="font-bold mb-4 flex items-center gap-2"><i class="fa-solid fa-circle-plus text-teal-300"></i> Create Promo</h3>
+                    <form onsubmit="createPromo(event)" class="space-y-3">
+                        <div>
+                            <label class="text-xs text-slate-300">Code</label>
+                            <input id="newCode" placeholder="SUMMER20" class="glass-input w-full px-3 py-2 rounded-lg text-slate-800 text-sm uppercase" required />
+                        </div>
+                        <div>
+                            <label class="text-xs text-slate-300">Discount %</label>
+                            <input id="newDiscount" type="number" step="0.01" min="1" max="100" class="glass-input w-full px-3 py-2 rounded-lg text-slate-800 text-sm" required />
+                        </div>
+                        <div>
+                            <label class="text-xs text-slate-300">Expiry</label>
+                            <input id="newExpiry" type="date" class="glass-input w-full px-3 py-2 rounded-lg text-slate-800 text-sm" required />
+                        </div>
+                        <button class="w-full bg-teal-600 hover:bg-teal-500 text-white font-semibold py-2 rounded-lg text-sm flex justify-center items-center gap-2"><i class="fa-solid fa-plus"></i> Create</button>
+                        <p id="promoMsg" class="text-xs hidden"></p>
+                    </form>
+                </div>
+                <div class="glass rounded-2xl p-6 lg:col-span-2">
+                    <h3 class="font-bold mb-4 flex items-center gap-2"><i class="fa-solid fa-tags text-teal-300"></i> All Codes</h3>
+                    <div class="overflow-x-auto scrollbar">
+                        <table class="w-full text-sm">
+                            <thead><tr class="text-left text-xs text-slate-300 uppercase border-b border-white/10">
+                                <th class="py-3 px-2">Code</th><th class="py-3 px-2">Discount</th><th class="py-3 px-2">Expires</th><th class="py-3 px-2">Used</th><th class="py-3 px-2">Status</th>
+                            </tr></thead>
+                            <tbody id="promosTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- RATINGS TAB -->
+        <section id="tab-ratings" class="tab-pane hidden space-y-6">
+            <h2 class="text-2xl font-bold">Recent Ratings</h2>
+            <div class="glass rounded-2xl p-6">
+                <p class="text-xs text-slate-300 mb-4"><i class="fa-solid fa-circle-info"></i> Drivers averaging below 3.5 are auto-suspended via DB trigger.</p>
+                <div id="ratingsList" class="space-y-3"></div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script src="script.js"></script>
+<script>
+let usersCache = [], ridesCache = [];
+
+document.addEventListener('DOMContentLoaded', () => {
+    if (localStorage.getItem('rideflow_role') !== 'Admin') {
+        window.location.href = 'index.html';
+        return;
+    }
+    loadStats();
+    loadTopDrivers();
+});
+
+function showTab(name) {
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.add('hidden'));
+    document.getElementById('tab-' + name).classList.remove('hidden');
+    document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+    const mobile = document.getElementById('mobileTab');
+    if (mobile) mobile.value = name;
+
+    if (name === 'users') loadUsers();
+    if (name === 'drivers') loadDrivers();
+    if (name === 'rides') loadRides();
+    if (name === 'payments') loadPayments();
+    if (name === 'promos') loadPromos();
+    if (name === 'ratings') loadRatings();
+}
+
+async function loadStats() {
+    try {
+        const r = await fetch(`${API_BASE}/admin/stats`);
+        const d = await r.json();
+        document.getElementById('statUsers').textContent = formatNumber(d.total_users);
+        document.getElementById('statRiders').textContent = formatNumber(d.total_riders);
+        document.getElementById('statDrivers').textContent = formatNumber(d.total_drivers);
+        document.getElementById('statRides').textContent = formatNumber(d.total_rides);
+        document.getElementById('statCompleted').textContent = formatNumber(d.completed_rides);
+        document.getElementById('statRevenue').textContent = formatNumber(d.total_revenue);
+        document.getElementById('statOnline').textContent = formatNumber(d.online_drivers);
+        document.getElementById('statPending').textContent = formatNumber(d.pending_drivers);
+    } catch (e) { console.error(e); }
+}
+
+async function loadTopDrivers() {
+    try {
+        const r = await fetch(`${API_BASE}/admin/top-drivers`);
+        const list = await r.json();
+        const tbody = document.getElementById('topDriversTable');
+        if (!list.length) {
+            tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-300">No drivers above 4.5★ yet.</td></tr>`;
+            return;
+        }
+        tbody.innerHTML = list.map(d => `
+            <tr class="border-b border-white/5">
+                <td class="py-3 px-2"><i class="fa-solid fa-user-tie text-teal-200"></i> ${d.Driver_Name}</td>
+                <td class="py-3 px-2 font-mono text-xs">${d.license_num}</td>
+                <td class="py-3 px-2"><span class="pill bg-amber-400/20 text-amber-200"><i class="fa-solid fa-star"></i> ${Number(d.Current_Rating).toFixed(2)}</span></td>
+                <td class="py-3 px-2"><span class="pill ${availColor(d.availability)}">${d.availability}</span></td>
+            </tr>`).join('');
+    } catch (e) { console.error(e); }
+}
+
+function availColor(a) {
+    return ({
+        'Online': 'bg-emerald-500/20 text-emerald-200',
+        'On Trip': 'bg-purple-400/20 text-purple-200',
+        'Offline': 'bg-slate-400/20 text-slate-300'
+    }[a] || 'bg-slate-400/20 text-slate-300');
+}
+function statusPill(s) {
+    return 'pill ' + ({
+        'Active': 'bg-emerald-500/20 text-emerald-200',
+        'Suspended': 'bg-amber-400/20 text-amber-200',
+        'Banned': 'bg-rose-500/20 text-rose-200'
+    }[s] || 'bg-slate-400/20 text-slate-200');
+}
+function roleColor(r) {
+    return ({
+        'Admin': 'bg-purple-400/20 text-purple-200',
+        'Driver': 'bg-blue-400/20 text-blue-200',
+        'Rider': 'bg-teal-400/20 text-teal-200'
+    }[r] || 'bg-slate-400/20 text-slate-300');
+}
+
+// USERS
+async function loadUsers() {
+    const r = await fetch(`${API_BASE}/admin/users`);
+    usersCache = await r.json();
+    renderUsers();
+}
+function renderUsers() {
+    const q = (document.getElementById('userSearch').value || '').toLowerCase();
+    const list = usersCache.filter(u =>
+        !q || (u.name + ' ' + u.email + ' ' + u.role).toLowerCase().includes(q)
+    );
+    const tbody = document.getElementById('usersTable');
+    if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-300">No users found.</td></tr>`;
+        return;
+    }
+    tbody.innerHTML = list.map(u => {
+        const extra = u.role === 'Driver'
+            ? `★ ${Number(u.driver_rating || 0).toFixed(2)} · ${u.driver_availability || '—'}`
+            : (u.role === 'Rider' ? `Wallet Rs. ${formatNumber(u.wallet_balance)}` : '—');
+        return `
+            <tr class="border-b border-white/5 hover:bg-white/5">
+                <td class="py-3 px-2 text-xs text-slate-300">#${u.user_id}</td>
+                <td class="py-3 px-2 font-semibold">${u.name}</td>
+                <td class="py-3 px-2 text-xs">${u.email}</td>
+                <td class="py-3 px-2 text-xs">${u.phone}</td>
+                <td class="py-3 px-2"><span class="pill ${roleColor(u.role)}">${u.role}</span></td>
+                <td class="py-3 px-2 text-xs">${extra}</td>
+                <td class="py-3 px-2"><span class="${statusPill(u.account_status)}">${u.account_status}</span></td>
+                <td class="py-3 px-2">
+                    <select onchange="changeUserStatus(${u.user_id}, this.value)" class="glass-input text-slate-800 text-xs px-2 py-1 rounded-lg">
+                        <option ${u.account_status==='Active'?'selected':''}>Active</option>
+                        <option ${u.account_status==='Suspended'?'selected':''}>Suspended</option>
+                        <option ${u.account_status==='Banned'?'selected':''}>Banned</option>
+                    </select>
+                </td>
+            </tr>`;
+    }).join('');
+}
+async function changeUserStatus(id, account_status) {
+    await fetch(`${API_BASE}/admin/users/${id}/status`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ account_status })
+    });
+    loadUsers();
+    loadStats();
+}
+
+// DRIVERS
+async function loadDrivers() {
+    const r = await fetch(`${API_BASE}/admin/drivers`);
+    const list = await r.json();
+    const tbody = document.getElementById('driversTable');
+    if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-300">No drivers.</td></tr>`;
+        return;
+    }
+    tbody.innerHTML = list.map(d => {
+        const verifColor = ({
+            'Verified': 'bg-emerald-500/20 text-emerald-200',
+            'Pending':  'bg-amber-400/20 text-amber-200',
+            'Rejected': 'bg-rose-500/20 text-rose-200'
+        }[d.verification_status] || 'bg-slate-400/20 text-slate-200');
+        return `
+            <tr class="border-b border-white/5 hover:bg-white/5">
+                <td class="py-3 px-2">
+                    <p class="font-semibold">${d.name}</p>
+                    <p class="text-xs text-slate-300">${d.email}</p>
+                </td>
+                <td class="py-3 px-2 font-mono text-xs">${d.license_num}</td>
+                <td class="py-3 px-2 font-mono text-xs">${d.cnic}</td>
+                <td class="py-3 px-2 text-xs">${d.model || '—'}<br/><span class="text-slate-300">${d.license_plate || ''}</span></td>
+                <td class="py-3 px-2 text-xs">★ ${Number(d.rating || 0).toFixed(2)}</td>
+                <td class="py-3 px-2"><span class="pill ${availColor(d.availability)}">${d.availability}</span></td>
+                <td class="py-3 px-2"><span class="pill ${verifColor}">${d.verification_status}</span></td>
+                <td class="py-3 px-2">
+                    <div class="flex gap-1 flex-wrap">
+                        <button onclick="verifyDriver(${d.driver_id}, 'Verified')" class="text-xs bg-emerald-500/30 hover:bg-emerald-500/50 text-emerald-100 px-2 py-1 rounded">✓ Verify</button>
+                        <button onclick="verifyDriver(${d.driver_id}, 'Rejected')" class="text-xs bg-rose-500/30 hover:bg-rose-500/50 text-rose-100 px-2 py-1 rounded">✗ Reject</button>
+                    </div>
+                </td>
+            </tr>`;
+    }).join('');
+}
+async function verifyDriver(id, verification_status) {
+    await fetch(`${API_BASE}/admin/drivers/${id}/verify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ verification_status })
+    });
+    loadDrivers();
+}
+
+// RIDES
+async function loadRides() {
+    const r = await fetch(`${API_BASE}/admin/rides`);
+    ridesCache = await r.json();
+    renderRides();
+}
+function renderRides() {
+    const q = (document.getElementById('rideSearch').value || '').toLowerCase();
+    const list = ridesCache.filter(rd =>
+        !q || (`${rd.rider_name} ${rd.driver_name||''} ${rd.pickup_loc} ${rd.dropoff_loc}`).toLowerCase().includes(q)
+    );
+    const tbody = document.getElementById('ridesTable');
+    if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-slate-300">No rides.</td></tr>`;
+        return;
+    }
+    tbody.innerHTML = list.map(rd => {
+        const sc = {
+            'Requested': 'bg-amber-400/20 text-amber-200',
+            'Accepted': 'bg-blue-400/20 text-blue-200',
+            'En Route': 'bg-purple-400/20 text-purple-200',
+            'In Progress': 'bg-emerald-400/20 text-emerald-200',
+            'Completed': 'bg-emerald-500/20 text-emerald-200',
+            'Cancelled': 'bg-rose-500/20 text-rose-200'
+        }[rd.status] || 'bg-slate-400/20 text-slate-200';
+        const pc = {
+            'Paid': 'bg-emerald-500/20 text-emerald-200',
+            'Pending': 'bg-amber-400/20 text-amber-200',
+            'Failed': 'bg-rose-500/20 text-rose-200',
+            'Refunded': 'bg-blue-400/20 text-blue-200'
+        }[rd.payment_status] || 'bg-slate-400/20 text-slate-300';
+        return `
+            <tr class="border-b border-white/5 hover:bg-white/5">
+                <td class="py-3 px-2 text-xs">#${rd.ride_id}</td>
+                <td class="py-3 px-2 text-xs text-slate-300">${formatDate(rd.scheduled_time)}</td>
+                <td class="py-3 px-2 text-sm">${rd.rider_name}</td>
+                <td class="py-3 px-2 text-sm">${rd.driver_name || '<span class="text-slate-400">—</span>'}</td>
+                <td class="py-3 px-2 text-xs">
+                    <div><i class="fa-solid fa-circle-dot text-teal-300"></i> ${rd.pickup_loc}</div>
+                    <div class="text-slate-300"><i class="fa-solid fa-location-dot text-rose-300"></i> ${rd.dropoff_loc}</div>
+                </td>
+                <td class="py-3 px-2 text-sm font-semibold">Rs. ${formatNumber(rd.fare)}</td>
+                <td class="py-3 px-2"><span class="pill ${sc}">${rd.status}</span></td>
+                <td class="py-3 px-2"><span class="pill ${pc}">${rd.payment_status || 'Unpaid'}</span></td>
+                <td class="py-3 px-2 text-xs">${rd.promo_code || '—'}</td>
+            </tr>`;
+    }).join('');
+}
+
+// PAYMENTS
+async function loadPayments() {
+    const r = await fetch(`${API_BASE}/admin/payments`);
+    const list = await r.json();
+    const tbody = document.getElementById('paymentsTable');
+    if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-300">No payments yet.</td></tr>`;
+        return;
+    }
+    tbody.innerHTML = list.map(p => {
+        const pc = {
+            'Paid': 'bg-emerald-500/20 text-emerald-200',
+            'Pending': 'bg-amber-400/20 text-amber-200',
+            'Failed': 'bg-rose-500/20 text-rose-200',
+            'Refunded': 'bg-blue-400/20 text-blue-200'
+        }[p.payment_status] || 'bg-slate-400/20 text-slate-300';
+        return `
+            <tr class="border-b border-white/5 hover:bg-white/5">
+                <td class="py-3 px-2 text-xs">#${p.payment_id}</td>
+                <td class="py-3 px-2 text-xs">#${p.ride_id}</td>
+                <td class="py-3 px-2 text-sm">${p.rider_name}</td>
+                <td class="py-3 px-2 text-sm">${p.driver_name || '—'}</td>
+                <td class="py-3 px-2 text-xs">${p.payment_type}</td>
+                <td class="py-3 px-2 font-semibold text-sm">Rs. ${formatNumber(p.amount)}</td>
+                <td class="py-3 px-2"><span class="pill ${pc}">${p.payment_status}</span></td>
+                <td class="py-3 px-2 text-xs text-slate-300">${formatDate(p.transaction_date)}</td>
+            </tr>`;
+    }).join('');
+}
+
+// PROMOS
+async function loadPromos() {
+    const r = await fetch(`${API_BASE}/admin/promos`);
+    const list = await r.json();
+    const tbody = document.getElementById('promosTable');
+    if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-300">No codes yet.</td></tr>`;
+        return;
+    }
+    tbody.innerHTML = list.map(p => {
+        const sc = p.status === 'Active' ? 'bg-emerald-500/20 text-emerald-200' : 'bg-slate-400/20 text-slate-300';
+        return `
+            <tr class="border-b border-white/5 hover:bg-white/5">
+                <td class="py-3 px-2 font-mono font-semibold">${p.code}</td>
+                <td class="py-3 px-2">${Number(p.discount_percentage).toFixed(2)}%</td>
+                <td class="py-3 px-2 text-xs text-slate-300">${new Date(p.expiry_date).toLocaleDateString()}</td>
+                <td class="py-3 px-2 text-sm">${p.usage_count || 0}</td>
+                <td class="py-3 px-2"><span class="pill ${sc}">${p.status}</span></td>
+            </tr>`;
+    }).join('');
+}
+async function createPromo(e) {
+    e.preventDefault();
+    const code = document.getElementById('newCode').value.trim();
+    const discount_percentage = document.getElementById('newDiscount').value;
+    const expiry_date = document.getElementById('newExpiry').value;
+    const msg = document.getElementById('promoMsg');
+    msg.classList.add('hidden');
+    const r = await fetch(`${API_BASE}/admin/promos`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, discount_percentage, expiry_date })
+    });
+    const d = await r.json();
+    if (!r.ok) {
+        msg.className = 'text-xs bg-rose-500/20 text-rose-200 px-2 py-1.5 rounded';
+        msg.textContent = d.error || 'Failed';
+    } else {
+        msg.className = 'text-xs bg-emerald-500/20 text-emerald-200 px-2 py-1.5 rounded';
+        msg.innerHTML = `<i class="fa-solid fa-check"></i> Created!`;
+        document.getElementById('newCode').value = '';
+        document.getElementById('newDiscount').value = '';
+        document.getElementById('newExpiry').value = '';
+        loadPromos();
+    }
+    msg.classList.remove('hidden');
+}
+
+// RATINGS
+async function loadRatings() {
+    const r = await fetch(`${API_BASE}/admin/ratings`);
+    const list = await r.json();
+    const wrap = document.getElementById('ratingsList');
+    if (!list.length) {
+        wrap.innerHTML = `<p class="text-center py-8 text-slate-300">No ratings submitted yet.</p>`;
+        return;
+    }
+    wrap.innerHTML = list.map(r => {
+        const stars = '★'.repeat(r.score) + '☆'.repeat(5 - r.score);
+        const flag = r.score < 3 ? '<span class="pill bg-rose-500/20 text-rose-200 ml-2"><i class="fa-solid fa-flag"></i> Low</span>' : '';
+        return `
+            <div class="bg-white/5 rounded-xl p-4">
+                <div class="flex items-center justify-between flex-wrap gap-2">
+                    <div>
+                        <p class="text-sm"><strong>${r.rated_by_name}</strong> rated <strong>${r.rated_to_name}</strong> <span class="text-xs text-slate-300">(${r.rated_to_role})</span> ${flag}</p>
+                        <p class="text-amber-300 text-lg leading-none mt-1">${stars}</p>
+                        ${r.comment ? `<p class="text-xs text-slate-300 mt-2 italic">"${r.comment}"</p>` : ''}
+                    </div>
+                    <span class="text-xs text-slate-400">Ride #${r.ride_id}</span>
+                </div>
+            </div>`;
+    }).join('');
+}
+</script>
+</body>
+</html>
